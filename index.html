@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcul de l'impôt — Droit et environnement fiscal du particulier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --tmk-prune: #8C1E70;
+  --tmk-prune-dark: #5E1349;
+  --tmk-charbon: #283C28;
+  --tmk-or: #C9A961;
+  --bg: #FAF7F5;
+  --bg-soft: #F4EEF1;
+  --bg-card: #FFFFFF;
+  --border: #E8DCE3;
+  --text: #2A2024;
+  --text-muted: #6B5B62;
+  --shadow-lg: 0 24px 60px rgba(140, 30, 112, 0.12);
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:'Inter', -apple-system, sans-serif;
+  background-image:
+    radial-gradient(ellipse at 10% 0%, rgba(140, 30, 112, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 90% 100%, rgba(40, 60, 40, 0.06) 0%, transparent 50%),
+    linear-gradient(135deg, #FAF7F5 0%, #F4EEF1 100%);
+  color: var(--text);
+  line-height: 1.55;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.fiche{
+  max-width: 920px;
+  margin: 0 auto;
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.fiche-header{
+  background: linear-gradient(135deg, var(--tmk-prune) 0%, var(--tmk-prune-dark) 100%);
+  padding: 36px 44px 30px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+}
+.fiche-header::before{
+  content:'';position:absolute;
+  top:-30%;right:-5%;width:380px;height:380px;
+  background: radial-gradient(circle, rgba(201,169,97,0.18) 0%, transparent 70%);
+  border-radius:50%;pointer-events:none;
+}
+.fiche-header-content{position:relative;z-index:1}
+.fiche-eyebrow{
+  font-size:11px;letter-spacing:2.5px;text-transform:uppercase;
+  color:var(--tmk-or);font-weight:600;margin-bottom:10px;
+}
+.fiche-title{
+  font-family:'Fraunces',serif;
+  font-size: 32px;font-weight:600;
+  letter-spacing:-0.025em;line-height: 1.1;
+  margin-bottom:8px;
+}
+.fiche-subtitle{font-size:15px;opacity:0.92;font-weight:400}
+.fiche-meta{
+  margin-top:20px;padding-top:18px;
+  border-top:1px solid rgba(255,255,255,0.18);
+  display:flex;gap:24px;flex-wrap:wrap;font-size:12px;
+}
+.fiche-meta span{opacity:0.85}
+.fiche-meta strong{color:var(--tmk-or);font-weight:600}
+
+.fiche-body{padding: 36px 44px 44px}
+.intro{
+  font-size:15px;color:var(--text-muted);line-height:1.7;
+  margin-bottom:32px;max-width:680px;
+}
+.intro strong{color:var(--tmk-charbon);font-weight:600}
+
+/* Tableau formules */
+.formules-table{
+  border-radius:var(--radius);
+  border:1.5px solid var(--border);
+  overflow:hidden;
+  margin: 28px 0;
+  background:white;
+}
+.formules-table-header{
+  display:grid;
+  grid-template-columns: 110px 1fr;
+  background: linear-gradient(135deg, var(--tmk-prune) 0%, var(--tmk-prune-dark) 100%);
+  color:white;
+}
+.formules-table-header > div{
+  padding:14px 22px;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+}
+.formules-table-row{
+  display:grid;
+  grid-template-columns: 110px 1fr;
+  align-items:center;
+  border-top:1px solid var(--border);
+  transition: background 0.15s ease;
+}
+.formules-table-row:first-child{border-top:none}
+.formules-table-row:hover{background:var(--bg-soft)}
+.formules-table-row .tmi{
+  padding:18px 22px;
+  font-family:'Fraunces',serif;
+  font-size:18px;
+  font-weight:600;
+  color:var(--tmk-prune-dark);
+  border-right:1px solid var(--border);
+  text-align:center;
+  background:#FBF7F9;
+}
+.formules-table-row .formula{
+  padding:18px 22px;
+  font-family:'JetBrains Mono', 'Courier New', monospace;
+  font-size:14px;
+  color:var(--text);
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-0.02em;
+}
+.formules-table-row .formula em{
+  color: var(--tmk-prune);
+  font-style: normal;
+  font-weight: 600;
+}
+.formules-table-row .formula .none{
+  color:var(--text-muted);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  font-style:italic;
+}
+
+.legend{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap:14px;
+  margin: 24px 0;
+}
+.legend-item{
+  background:var(--bg-soft);
+  padding:14px 18px;
+  border-radius:var(--radius-sm);
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+}
+.legend-letter{
+  font-family:'Fraunces',serif;
+  font-size:24px;
+  font-weight:700;
+  color:var(--tmk-prune);
+  line-height:1;
+  flex-shrink:0;
+  width:28px;
+}
+.legend-text{
+  font-size:13px;
+  color:var(--tmk-charbon);
+  line-height:1.5;
+}
+.legend-text strong{color:var(--text);font-weight:600;display:block;margin-bottom:2px;font-size:12px;text-transform:uppercase;letter-spacing:0.5px}
+
+.callout{
+  background: linear-gradient(135deg, var(--bg-soft) 0%, #FFF8E1 100%);
+  border-radius:var(--radius);
+  padding:22px 26px;
+  border-left:4px solid var(--tmk-or);
+  margin: 28px 0;
+}
+.callout-title{
+  font-family:'Fraunces',serif;
+  font-size:15px;font-weight:600;color:var(--tmk-prune-dark);margin-bottom:8px;
+}
+.callout p{font-size:14px;color:var(--tmk-charbon);line-height:1.65}
+.callout p + p{margin-top:8px}
+
+.example-box{
+  background:var(--tmk-charbon);
+  color:white;
+  border-radius:var(--radius);
+  padding:24px 28px;
+  margin: 24px 0;
+  position:relative;
+  overflow:hidden;
+}
+.example-box::before{
+  content:'';position:absolute;
+  top:-20%;right:-10%;width:200px;height:200px;
+  background:radial-gradient(circle, rgba(201,169,97,0.15) 0%, transparent 70%);
+  border-radius:50%;pointer-events:none;
+}
+.example-label{
+  font-size:10px;letter-spacing:2px;text-transform:uppercase;
+  color:var(--tmk-or);font-weight:600;margin-bottom:10px;
+}
+.example-title{
+  font-family:'Fraunces',serif;
+  font-size:18px;font-weight:600;margin-bottom:12px;
+}
+.example-content{
+  font-family:'JetBrains Mono', monospace;
+  font-size:13px;line-height:1.9;
+  position:relative;z-index:1;
+}
+.example-content .label{color:#C9A961;display:inline-block;width:160px}
+
+.fiche-footer{
+  padding: 24px 44px;
+  background:var(--bg-soft);
+  border-top:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+  flex-wrap:wrap;gap:14px;
+  font-size:11px;color:var(--text-muted);
+}
+.fiche-footer-brand{
+  font-family:'Fraunces',serif;font-weight:600;
+  color:var(--tmk-prune);font-size:13px;
+}
+.last-update{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.last-update::before{content:'';width:6px;height:6px;background:var(--tmk-or);border-radius:50%}
+
+.loader{display:flex;align-items:center;justify-content:center;padding:80px 20px;flex-direction:column;gap:16px}
+.loader-spinner{width:36px;height:36px;border:3px solid var(--bg-soft);border-top-color:var(--tmk-prune);border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loader-text{font-size:13px;color:var(--text-muted)}
+.error-box{display:none;padding:80px 24px;text-align:center;color:var(--text-muted)}
+.error-box.show{display:block}
+.hidden{display:none !important}
+
+@media(max-width: 640px){
+  body{padding:12px 8px}
+  .fiche-header{padding:28px 24px 22px}
+  .fiche-title{font-size:24px}
+  .fiche-body{padding:24px 24px 32px}
+  .fiche-footer{padding:18px 24px;font-size:10px}
+  .formules-table-header,.formules-table-row{grid-template-columns:80px 1fr}
+  .formules-table-row .formula{font-size:12px;padding:14px 14px}
+  .formules-table-row .tmi{padding:14px 10px;font-size:15px}
+  .example-content{font-size:12px}
+  .example-content .label{width:auto;display:block;margin-bottom:2px}
+}
+</style>
+</head>
+<body>
+
+<article class="fiche">
+
+  <header class="fiche-header">
+    <div class="fiche-header-content">
+      <div class="fiche-eyebrow">TMK Performances · Fiche pédagogique</div>
+      <h1 class="fiche-title">Calcul de l'impôt</h1>
+      <p class="fiche-subtitle" id="subtitle">Formules de calcul rapide par TMI</p>
+      <div class="fiche-meta">
+        <span>📅 Année : <strong id="metaAnnee">—</strong></span>
+        <span>📊 Sur les revenus : <strong id="metaRevenus">—</strong></span>
+        <span>📚 Module : <strong>Droit et environnement fiscal du particulier</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="fiche-body">
+
+    <div id="loader" class="loader">
+      <div class="loader-spinner"></div>
+      <div class="loader-text">Chargement des données fiscales…</div>
+    </div>
+
+    <div id="errorBox" class="error-box">
+      Impossible de charger les données. Merci de contacter ton formateur.
+    </div>
+
+    <div id="content" class="hidden">
+      <p class="intro">
+        Pour chaque tranche d'imposition (TMI), une <strong>formule de calcul rapide</strong> permet d'obtenir directement l'impôt brut à partir du revenu net imposable du foyer et du nombre de parts. Cette méthode équivaut au calcul tranche par tranche, mais en une seule opération.
+      </p>
+
+      <div class="formules-table">
+        <div class="formules-table-header">
+          <div>TMI</div>
+          <div>Formule</div>
+        </div>
+        <div id="formulesRows"></div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-letter">R</div>
+          <div class="legend-text">
+            <strong>Revenu</strong>
+            Revenu net imposable du foyer fiscal
+          </div>
+        </div>
+        <div class="legend-item">
+          <div class="legend-letter">N</div>
+          <div class="legend-text">
+            <strong>Nombre</strong>
+            Nombre de parts du foyer fiscal
+          </div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">Comment l'utiliser</div>
+        <p>
+          1. Calcule le quotient familial : <strong>QF = R ÷ N</strong>.
+        </p>
+        <p>
+          2. Identifie la tranche dans laquelle se situe le QF : c'est la TMI du foyer.
+        </p>
+        <p>
+          3. Applique la formule correspondante de la TMI sur le revenu R et le nombre de parts N.
+        </p>
+      </div>
+
+      <div class="example-box">
+        <div class="example-label">Exemple chiffré</div>
+        <div class="example-title">Couple marié, 2 parts, RNI = <span id="exRni">—</span></div>
+        <div class="example-content">
+          <div><span class="label">Quotient familial</span>= <span id="exQf">—</span></div>
+          <div><span class="label">Tranche atteinte</span>= TMI <span id="exTmi">—</span></div>
+          <div><span class="label">Application</span>= <span id="exFormule">—</span></div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.15)">
+            <span class="label">Impôt brut</span>= <strong id="exImpot" style="color:var(--tmk-or)">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="callout" style="border-left-color: var(--tmk-prune)">
+        <div class="callout-title">Précision sur la méthode</div>
+        <p>
+          La méthode officielle de l'administration fiscale est le <strong>calcul tranche par tranche</strong>. La formule de calcul rapide donne le même résultat (à l'arrondi près). Le calcul tranche par tranche reste à privilégier en examen, car il met en évidence la mécanique de l'impôt progressif.
+        </p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="fiche-footer">
+    <span class="fiche-footer-brand">TMK Performances</span>
+    <span class="last-update">Mise à jour : <strong id="lastUpdate">—</strong></span>
+  </footer>
+
+</article>
+
+<script>
+const SUPABASE_URL = 'https://ibkvyjlglwufxvzxnysa.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_xUfZHSOHf4TnBRRyzU_qJA_TcXIMSKX';
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function fmtEur(n, dec=0) {
+  return n.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' €';
+}
+function fmtEur2(n) { return fmtEur(n, 2); }
+
+function computeConstants(s1, s2, s3, s4) {
+  const cst11 = s1 * 0.11;
+  const impot_a_s2 = (s2 - s1) * 0.11;
+  const cst30 = s2 * 0.30 - impot_a_s2;
+  const impot_a_s3 = impot_a_s2 + (s3 - s2) * 0.30;
+  const cst41 = s3 * 0.41 - impot_a_s3;
+  const impot_a_s4 = impot_a_s3 + (s4 - s3) * 0.41;
+  const cst45 = s4 * 0.45 - impot_a_s4;
+  return { cst11, cst30, cst41, cst45 };
+}
+
+async function load() {
+  const loader = document.getElementById('loader');
+  const errorBox = document.getElementById('errorBox');
+  const content = document.getElementById('content');
+
+  const { data, error } = await db
+    .from('parametres_fiscaux')
+    .select('*')
+    .eq('is_active', true)
+    .single();
+
+  if (error || !data) {
+    loader.classList.add('hidden');
+    errorBox.classList.add('show');
+    return;
+  }
+
+  document.getElementById('metaAnnee').textContent = data.annee;
+  document.getElementById('metaRevenus').textContent = data.annee_revenus;
+  document.getElementById('subtitle').textContent = 
+    `Formules de calcul rapide ${data.annee} sur les revenus ${data.annee_revenus}`;
+
+  if (data.updated_at) {
+    document.getElementById('lastUpdate').textContent = 
+      new Date(data.updated_at).toLocaleDateString('fr-FR');
+  }
+
+  const c = computeConstants(
+    data.bareme_seuil_0,
+    data.bareme_seuil_11,
+    data.bareme_seuil_30,
+    data.bareme_seuil_41
+  );
+
+  const formules = [
+    { tmi: '0 %', formule: '<span class="none">Pas d\'impôt à payer</span>' },
+    { tmi: '11 %', formule: `(<em>R</em> × 0,11) − (<em>N</em> × ${fmtEur2(c.cst11)})` },
+    { tmi: '30 %', formule: `(<em>R</em> × 0,30) − (<em>N</em> × ${fmtEur2(c.cst30)})` },
+    { tmi: '41 %', formule: `(<em>R</em> × 0,41) − (<em>N</em> × ${fmtEur2(c.cst41)})` },
+    { tmi: '45 %', formule: `(<em>R</em> × 0,45) − (<em>N</em> × ${fmtEur2(c.cst45)})` },
+  ];
+  document.getElementById('formulesRows').innerHTML = formules.map(f => `
+    <div class="formules-table-row">
+      <div class="tmi">${f.tmi}</div>
+      <div class="formula">${f.formule}</div>
+    </div>
+  `).join('');
+
+  // Exemple : couple à 2 parts, QF dans la tranche 30%
+  // On choisit un revenu qui place le couple dans la TMI 30%
+  const exRni = Math.round((data.bareme_seuil_11 + data.bareme_seuil_30) / 2 * 2 / 1000) * 1000;
+  // si l'exemple n'est pas pertinent, on revient sur un cas TMI 11%
+  let qf = exRni / 2;
+  let tmi, impot, formuleStr;
+  if (qf <= data.bareme_seuil_0) { tmi='0 %'; impot=0; formuleStr='—'; }
+  else if (qf <= data.bareme_seuil_11) {
+    tmi='11 %';
+    impot = exRni*0.11 - 2*c.cst11;
+    formuleStr = `(${fmtEur(exRni)} × 0,11) − (2 × ${fmtEur2(c.cst11)})`;
+  }
+  else if (qf <= data.bareme_seuil_30) {
+    tmi='30 %';
+    impot = exRni*0.30 - 2*c.cst30;
+    formuleStr = `(${fmtEur(exRni)} × 0,30) − (2 × ${fmtEur2(c.cst30)})`;
+  }
+  else if (qf <= data.bareme_seuil_41) {
+    tmi='41 %';
+    impot = exRni*0.41 - 2*c.cst41;
+    formuleStr = `(${fmtEur(exRni)} × 0,41) − (2 × ${fmtEur2(c.cst41)})`;
+  } else {
+    tmi='45 %';
+    impot = exRni*0.45 - 2*c.cst45;
+    formuleStr = `(${fmtEur(exRni)} × 0,45) − (2 × ${fmtEur2(c.cst45)})`;
+  }
+
+  document.getElementById('exRni').textContent = fmtEur(exRni);
+  document.getElementById('exQf').textContent = fmtEur(qf);
+  document.getElementById('exTmi').textContent = tmi;
+  document.getElementById('exFormule').innerHTML = formuleStr;
+  document.getElementById('exImpot').textContent = fmtEur(Math.round(impot));
+
+  loader.classList.add('hidden');
+  content.classList.remove('hidden');
+}
+
+load();
+</script>
+
+</body>
+</html>
